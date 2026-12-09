@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>YTLoader Flasher - Pagina Oficial</title>
+<meta name="description" content="Descargador ligero para PCs modestas, hecho en Rust. Lee listas .ytl y convierte audio con ffmpeg incluido.">
+<style>
+  body { background: #008080; color: #000; font-family: "Times New Roman", Times, serif; font-size: 16px; margin: 0; padding: 12px; }
+  a { color: #0000ee; }
+  a:visited { color: #551a8b; }
+  .pagina { background: #c0c0c0; border: 2px outset #fff; max-width: 760px; margin: 0 auto; padding: 14px 18px; }
+  h1 { font-family: "Comic Sans MS", "Comic Sans", cursive; color: #000080; text-align: center; font-size: 34px; margin: 6px 0; text-shadow: 2px 2px #fff; }
+  h2 { font-family: Arial, Helvetica, sans-serif; background: #000080; color: #fff; font-size: 17px; padding: 3px 8px; margin: 18px 0 8px; }
+  .centro { text-align: center; }
+  .marquesina { background: #000; color: #0f0; font-family: "Courier New", monospace; padding: 4px; border: 2px inset #fff; overflow: hidden; white-space: nowrap; }
+  .marquesina span { display: inline-block; padding-left: 100%; animation: pasar 16s linear infinite; }
+  @keyframes pasar { to { transform: translateX(-100%); } }
+  .nuevo { color: #f00; font-weight: bold; animation: parpadeo 1s steps(2, start) infinite; }
+  @keyframes parpadeo { to { visibility: hidden; } }
+  .boton { display: inline-block; font-family: Arial, Helvetica, sans-serif; font-weight: bold; font-size: 20px; color: #000 !important; background: #c0c0c0; border: 3px outset #fff; padding: 10px 26px; text-decoration: none; }
+  .boton:active { border-style: inset; }
+  table.datos { border: 2px inset #fff; background: #fff; width: 100%; border-collapse: collapse; }
+  table.datos td, table.datos th { border: 1px solid #808080; padding: 4px 8px; font-size: 15px; }
+  table.datos th { background: #000080; color: #fff; text-align: left; font-family: Arial, Helvetica, sans-serif; }
+  ul { margin: 6px 0 6px 6px; }
+  li { margin: 3px 0; }
+  hr { border: 0; border-top: 2px groove #fff; border-bottom: 1px solid #808080; }
+  .pie { font-size: 13px; text-align: center; color: #333; }
+  .obras { border: 2px dashed #f00; background: #ffffcc; padding: 6px 10px; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="pagina">
+
+  <div class="marquesina"><span>*** Bienvenido a la pagina de YTLoader Flasher *** Descargador ligero para PCs modestas *** Hecho en Rust ***</span></div>
+
+  <h1>YTLoader Flasher</h1>
+  <p class="centro"><i>La version ligera de YTLoader para computadoras de pocos recursos</i></p>
+  <hr>
+
+  <div class="centro">
+    <p><span class="nuevo">&iexcl;NUEVO!</span> Version 1.0.0 &nbsp;|&nbsp; para Windows de 32 bits (funciona tambien en 64)</p>
+    <p><a class="boton" href="https://github.com/eltender1227/YTLoaderFlasher/releases/latest">&#9660; DESCARGAR (33 MB)</a></p>
+    <p style="font-size:14px">No necesita instalador: lo bajas, lo abres y listo.<br>
+    El enlace lleva a la pagina de versiones del proyecto en GitHub.</p>
+  </div>
+
+  <h2>&iquest;Que es esto?</h2>
+  <p>Flasher es una copia de <a href="https://eltender1227.github.io/YTLoader/">YTLoader</a> reescrita en Rust y optimizada al maximo,
+  pensada para esas PCs viejas o lentas donde el programa grande se arrastra. Misma interfaz de siempre, pero pesa muchisimo menos.</p>
+
+  <h2>Datos tecnicos</h2>
+  <table class="datos">
+    <tr><th>Caracteristica</th><th>Flasher</th><th>YTLoader 1.3.1</th></tr>
+    <tr><td>Peso de la descarga</td><td><b>33 MB</b></td><td>258 MB (32 bits)</td></tr>
+    <tr><td>Memoria con la ventana abierta</td><td><b>~25 MB</b></td><td>&mdash;</td></tr>
+    <tr><td>Instalacion</td><td>Ninguna (portable)</td><td>Instalador</td></tr>
+    <tr><td>Lenguaje</td><td>Rust</td><td>Python</td></tr>
+  </table>
+  <p style="font-size:13px">Pesos y memoria medidos en mi propia computadora. En el disco, el ffmpeg incluido ocupa unos 73 MB mas al descomprimirse la primera vez que conviertes.</p>
+
+  <h2>Lo que ya hace</h2>
+  <ul>
+    <li>Descarga archivos directos en paralelo, con <b>pausa</b>, reanudar y cancelar.</li>
+    <li>Lee tus listas <b>.ytl</b> de YTLoader: las abres desde el menu o con doble clic.</li>
+    <li>Bloquea sitios de contenido para adultos, igual que YTLoader.</li>
+    <li>Convierte audio con un <b>ffmpeg incluido</b>: mp3, m4a, aac, flac, wav, ogg y opus.</li>
+    <li>Video: cambia de contenedor (mp4, mkv, mov) sin recodificar, para no atascar tu PC.</li>
+    <li>Temas claro, oscuro y YTLoader.</li>
+    <li>Boton para liberar el espacio del ffmpeg cuando no lo necesites.</li>
+  </ul>
+
+  <h2>Lo que todavia NO hace</h2>
+  <div class="obras">
+    <b>&#9888; Pagina en construccion &#9888;</b>
+    <ul>
+      <li>Aun <b>no descarga de YouTube</b> ni de otros sitios de video: falta integrar yt-dlp.</li>
+      <li>Solo probado en Windows 11. En Windows 7, Linux y macOS no lo he probado.</li>
+      <li>El Windows puede mostrar un aviso de &quot;editor desconocido&quot;: el programa todavia no esta firmado.</li>
+    </ul>
+  </div>
+
+  <h2>Como se usa</h2>
+  <ol>
+    <li>Descarga el archivo y abrelo.</li>
+    <li>Pega un enlace directo, o abre una lista con <i>Archivo &rarr; Importar lista de descargas (.ytl)</i>.</li>
+    <li>Elige formato y calidad en el cuadro &quot;Conversion&quot;.</li>
+    <li>Pulsa <b>Descargar seleccion</b>.</li>
+  </ol>
+
+  <hr>
+  <p class="centro">
+    <a href="https://github.com/eltender1227/YTLoaderFlasher">Codigo fuente</a> &nbsp;|&nbsp;
+    <a href="https://eltender1227.github.io/YTLoader/">YTLoader completo</a>
+  </p>
+  <p class="pie">Esta pagina se ve mejor con cualquier navegador, a 800x600.<br>
+  YTLoader Flasher es un proyecto independiente y gratuito. &copy; 2026</p>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,492 @@
+import { ListView } from "std-widgets.slint";
+
+// Interfaz de YTLoader Flasher: copia la estructura y la paleta de YTLoader (pestañas Música / Video,
+// «Agregar enlace», «Destino de la descarga», tabla con casillas, botones inferiores y temas).
+
+export global Tema {
+    in-out property <color> bg: #f0f0f0;
+    in-out property <color> surface: #ffffff;
+    in-out property <color> surface-alt: #e8e8e8;
+    in-out property <color> fg: #1b1b1b;
+    in-out property <color> fg-muted: #555a60;
+    in-out property <color> border: #c8c8c8;
+    in-out property <color> button-bg: #e1e1e1;
+    in-out property <color> button-fg: #1b1b1b;
+    in-out property <color> button-hover: #d4d4d4;
+    in-out property <color> button-active: #c6c6c6;
+    in-out property <color> accent: #0a7a5e;
+    in-out property <color> accent-fg: #ffffff;
+    in-out property <color> entry-bg: #ffffff;
+    in-out property <color> entry-fg: #1b1b1b;
+    in-out property <color> select-bg: #cce4f7;
+    in-out property <color> select-fg: #000000;
+    in-out property <color> ok: #1a7f37;
+    in-out property <color> error: #c62828;
+    in-out property <color> info: #0b5cad;
+}
+
+export struct Fila {
+    nombre: string,
+    sitio: string,
+    tamano: string,
+    velocidad: string,
+    destino: string,
+    estado: string,
+    progreso: float,
+    sel: bool,
+    tipo: int, // 0 normal, 1 correcto, 2 error, 3 en curso
+}
+
+component Boton inherits Rectangle {
+    in property <string> text;
+    in property <bool> habilitado: true;
+    in property <bool> destacado: false;
+    callback clicked();
+    background: !root.habilitado ? Tema.surface-alt
+        : ta.pressed ? Tema.button-active
+        : ta.has-hover ? Tema.button-hover
+        : root.destacado ? Tema.accent : Tema.button-bg;
+    border-width: 1px;
+    border-color: Tema.border;
+    border-radius: 3px;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        Text {
+            text: root.text;
+            color: !root.habilitado ? Tema.fg-muted : root.destacado ? Tema.accent-fg : Tema.button-fg;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.habilitado;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Campo inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    callback accepted();
+    background: Tema.entry-bg;
+    border-width: 1px;
+    border-color: ti.has-focus ? Tema.accent : Tema.border;
+    border-radius: 2px;
+    min-height: 28px;
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        ti := TextInput {
+            text <=> root.text;
+            color: Tema.entry-fg;
+            single-line: true;
+            vertical-alignment: center;
+            selection-background-color: Tema.select-bg;
+            selection-foreground-color: Tema.select-fg;
+            accepted => { root.accepted(); }
+        }
+    }
+    if root.text == "" && !ti.has-focus: Text {
+        x: 6px;
+        height: parent.height;
+        text: root.placeholder;
+        color: Tema.fg-muted;
+        vertical-alignment: center;
+    }
+}
+
+component Selector inherits Rectangle {
+    in property <[string]> opciones;
+    in-out property <string> valor;
+    in property <bool> habilitado: true;
+    background: root.habilitado ? Tema.entry-bg : Tema.surface-alt;
+    border-width: 1px;
+    border-color: Tema.border;
+    border-radius: 2px;
+    min-width: 130px;
+    min-height: 28px;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 6px;
+        Text { text: root.valor; color: root.habilitado ? Tema.entry-fg : Tema.fg-muted; vertical-alignment: center; horizontal-stretch: 1; }
+        Text { text: "▾"; color: Tema.fg-muted; vertical-alignment: center; }
+    }
+    TouchArea {
+        enabled: root.habilitado;
+        mouse-cursor: pointer;
+        clicked => { lista.show(); }
+    }
+    lista := PopupWindow {
+        x: 0px;
+        y: root.height;
+        width: root.width;
+        Rectangle {
+            background: Tema.surface;
+            border-width: 1px;
+            border-color: Tema.border;
+            VerticalLayout {
+                for o in root.opciones: Rectangle {
+                    height: 26px;
+                    background: ta.has-hover ? Tema.select-bg : transparent;
+                    Text {
+                        x: 8px;
+                        height: parent.height;
+                        text: o;
+                        color: ta.has-hover ? Tema.select-fg : Tema.fg;
+                        vertical-alignment: center;
+                    }
+                    ta := TouchArea { clicked => { root.valor = o; } }
+                }
+            }
+        }
+    }
+}
+
+component Marco inherits VerticalLayout {
+    in property <string> titulo;
+    spacing: 3px;
+    Text {
+        text: root.titulo;
+        color: Tema.fg-muted;
+        font-size: 12px;
+    }
+    Rectangle {
+        border-width: 1px;
+        border-color: Tema.border;
+        border-radius: 3px;
+        VerticalLayout {
+            padding: 8px;
+            @children
+        }
+    }
+}
+
+component PestanaBoton inherits Rectangle {
+    in property <string> text;
+    in property <bool> activa;
+    callback clicked();
+    background: root.activa ? Tema.bg : Tema.surface-alt;
+    border-width: 1px;
+    border-color: Tema.border;
+    border-radius: 3px;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        Text {
+            text: root.text;
+            color: root.activa ? Tema.fg : Tema.fg-muted;
+            font-weight: root.activa ? 700 : 400;
+            vertical-alignment: center;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Tabla inherits Rectangle {
+    in property <[Fila]> filas;
+    callback alternar(int);
+    background: Tema.surface;
+    border-width: 1px;
+    border-color: Tema.border;
+    VerticalLayout {
+        Rectangle {
+            height: 26px;
+            background: Tema.surface-alt;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 8px;
+                Text { text: "Incluir"; width: 44px; color: Tema.fg; vertical-alignment: center; horizontal-alignment: center; }
+                Text { text: "Título"; horizontal-stretch: 1; color: Tema.fg; vertical-alignment: center; }
+                Text { text: "Sitio"; width: 110px; color: Tema.fg; vertical-alignment: center; }
+                Text { text: "Tamaño"; width: 80px; color: Tema.fg; vertical-alignment: center; horizontal-alignment: center; }
+                Text { text: "Velocidad"; width: 90px; color: Tema.fg; vertical-alignment: center; horizontal-alignment: center; }
+                Text { text: "Destino"; width: 90px; color: Tema.fg; vertical-alignment: center; }
+                Text { text: "Estado"; width: 170px; color: Tema.fg; vertical-alignment: center; }
+            }
+        }
+        ListView {
+            vertical-stretch: 1;
+            for f[i] in root.filas: Rectangle {
+                height: 40px;
+                background: f.sel ? Tema.select-bg : Math.mod(i, 2) == 0 ? Tema.surface : Tema.surface-alt;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    spacing: 8px;
+                    Rectangle {
+                        width: 44px;
+                        Rectangle {
+                            width: 16px;
+                            height: 16px;
+                            border-width: 1px;
+                            border-color: Tema.border;
+                            background: f.sel ? Tema.accent : Tema.entry-bg;
+                            Text {
+                                text: f.sel ? "✓" : "";
+                                color: Tema.accent-fg;
+                                font-size: 12px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    Text { text: f.nombre; overflow: elide; horizontal-stretch: 1; color: f.sel ? Tema.select-fg : Tema.fg; vertical-alignment: center; }
+                    Text { text: f.sitio; width: 110px; overflow: elide; color: f.sel ? Tema.select-fg : Tema.fg-muted; vertical-alignment: center; }
+                    Text { text: f.tamano; width: 80px; color: f.sel ? Tema.select-fg : Tema.fg; vertical-alignment: center; horizontal-alignment: center; }
+                    Text { text: f.velocidad; width: 90px; color: f.sel ? Tema.select-fg : Tema.fg; vertical-alignment: center; horizontal-alignment: center; }
+                    Text { text: f.destino; width: 90px; overflow: elide; color: f.sel ? Tema.select-fg : Tema.fg-muted; vertical-alignment: center; }
+                    Text {
+                        text: f.estado;
+                        width: 170px;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        color: f.tipo == 1 ? Tema.ok : f.tipo == 2 ? Tema.error : f.tipo == 3 ? Tema.info : Tema.fg-muted;
+                    }
+                }
+                if f.progreso > 0 && f.progreso < 1: Rectangle {
+                    y: parent.height - 4px;
+                    height: 4px;
+                    width: parent.width;
+                    background: Tema.border;
+                    Rectangle {
+                        x: 0px;
+                        width: parent.width * f.progreso;
+                        background: Tema.accent;
+                    }
+                }
+                TouchArea {
+                    clicked => { root.alternar(i); }
+                }
+            }
+        }
+    }
+}
+
+component Pestana inherits VerticalLayout {
+    in property <[Fila]> filas;
+    in property <string> nombre-carpeta; // «Mi Música» / «Mis Videos»
+    in-out property <string> url;
+    in-out property <string> carpeta;
+    in-out property <string> aviso;
+    in property <[string]> formatos;
+    in property <[string]> calidades;
+    in property <bool> usa-calidad: true;
+    in-out property <string> formato: "original";
+    in-out property <string> calidad: "Máxima";
+    callback anadir(string, string, string, string) -> string;
+    callback pegar() -> string;
+    callback examinar(string) -> string;
+    callback carpeta-oficial() -> string;
+    callback alternar(int);
+    callback sel-todo();
+    callback quitar-sel();
+    callback quitar-completados();
+    callback descargar-sel();
+    spacing: 8px;
+    padding: 8px;
+
+    Marco {
+        titulo: "Agregar enlace (enlace directo a un archivo: .mp3, .mp4, .zip, .iso…)";
+        HorizontalLayout {
+            spacing: 6px;
+            Campo {
+                placeholder: "Pega aquí el enlace (http:// o https://)";
+                text <=> root.url;
+                accepted => {
+                    root.aviso = root.anadir(root.url, root.carpeta, root.formato, root.calidad);
+                    if (root.aviso == "") { root.url = ""; }
+                }
+            }
+            Boton { text: "📋 Pegar"; clicked => { root.url = root.pegar(); } }
+            Boton {
+                text: "➕ Agregar";
+                clicked => {
+                    root.aviso = root.anadir(root.url, root.carpeta, root.formato, root.calidad);
+                    if (root.aviso == "") { root.url = ""; }
+                }
+            }
+        }
+    }
+
+    Marco {
+        titulo: "Conversión (con el ffmpeg incluido; «original» no convierte)";
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Text { text: "Formato:"; color: Tema.fg; vertical-alignment: center; }
+            Selector { opciones: root.formatos; valor <=> root.formato; }
+            Text { text: "Calidad:"; color: root.usa-calidad ? Tema.fg : Tema.fg-muted; vertical-alignment: center; }
+            Selector { opciones: root.calidades; valor <=> root.calidad; habilitado: root.usa-calidad; }
+            Text {
+                text: root.usa-calidad ? "" : "En video solo cambia el contenedor, sin recodificar.";
+                color: Tema.fg-muted;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    Marco {
+        titulo: "Destino de la descarga";
+        HorizontalLayout {
+            spacing: 6px;
+            Text { text: "📁 Guardar en:"; color: Tema.fg; vertical-alignment: center; }
+            Campo { text <=> root.carpeta; }
+            Boton { text: "Examinar…"; clicked => { root.carpeta = root.examinar(root.carpeta); } }
+            Boton { text: root.nombre-carpeta; clicked => { root.carpeta = root.carpeta-oficial(); } }
+        }
+    }
+
+    if root.aviso != "": Text {
+        text: root.aviso;
+        color: Tema.error;
+        wrap: word-wrap;
+    }
+
+    Marco {
+        titulo: "Descargas  (clic en una fila para incluirla o quitarla de la selección)";
+        vertical-stretch: 1;
+        Tabla {
+            filas: root.filas;
+            alternar(i) => { root.alternar(i); }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 6px;
+        Boton { text: "☑ Seleccionar todo"; clicked => { root.sel-todo(); } }
+        Boton { text: "🗑 Quitar seleccionados"; clicked => { root.quitar-sel(); } }
+        Boton { text: "🧹 Quitar completados"; clicked => { root.quitar-completados(); } }
+        Rectangle { horizontal-stretch: 1; }
+        Boton { text: "▶ Descargar selección"; destacado: true; clicked => { root.descargar-sel(); } }
+    }
+}
+
+export component Ventana inherits Window {
+    title: "YTLoader Flasher";
+    icon: @image-url("../icon.png");
+    preferred-width: 980px;
+    preferred-height: 680px;
+    min-width: 760px;
+    min-height: 480px;
+    background: Tema.bg;
+
+    in property <[Fila]> filas-musica;
+    in property <[Fila]> filas-video;
+    in-out property <string> carpeta-musica;
+    in-out property <string> carpeta-video;
+    in-out property <string> estado: "Listo";
+    in-out property <int> pestana: 0;
+    in property <[string]> formatos-audio;
+    in property <[string]> formatos-video;
+    in property <[string]> calidades-audio;
+    in-out property <string> formato-musica: "original";
+    in-out property <string> calidad-musica: "Máxima";
+    in-out property <string> formato-video: "original";
+
+    callback anadir(int, string, string, string, string) -> string;
+    callback pegar() -> string;
+    callback examinar(string) -> string;
+    callback carpeta-oficial(int) -> string;
+    callback alternar(int, int);
+    callback sel-todo(int);
+    callback quitar-sel(int);
+    callback quitar-completados(int);
+    callback descargar-sel(int);
+    callback menu-accion(string);
+
+    MenuBar {
+        Menu {
+            title: "Archivo";
+            MenuItem { title: "Importar lista de descargas (.ytl)…"; activated => { root.menu-accion("importar"); } }
+            MenuItem { title: "Abrir carpeta de descargas"; activated => { root.menu-accion("abrir"); } }
+            MenuItem { title: "Liberar espacio (borrar ffmpeg descomprimido)"; activated => { root.menu-accion("liberar"); } }
+            MenuItem { title: "Pausar descargas"; activated => { root.menu-accion("pausar"); } }
+            MenuItem { title: "Reanudar descargas"; activated => { root.menu-accion("reanudar"); } }
+            MenuItem { title: "Cancelar y borrar parciales"; activated => { root.menu-accion("cancelar"); } }
+            MenuItem { title: "Salir"; activated => { root.menu-accion("salir"); } }
+        }
+        Menu {
+            title: "Ver";
+            MenuItem { title: "Tema claro"; activated => { root.menu-accion("tema-light"); } }
+            MenuItem { title: "Tema oscuro"; activated => { root.menu-accion("tema-dark"); } }
+            MenuItem { title: "Tema YTLoader"; activated => { root.menu-accion("tema-ytloader"); } }
+        }
+        Menu {
+            title: "Ayuda";
+            MenuItem { title: "Acerca de YTLoader Flasher"; activated => { root.menu-accion("acerca"); } }
+        }
+    }
+
+    VerticalLayout {
+        padding: 8px;
+        padding-bottom: 0px;
+        spacing: 0px;
+        HorizontalLayout {
+            spacing: 2px;
+            alignment: start;
+            PestanaBoton { text: "🎵 Apartado de Música"; activa: root.pestana == 0; clicked => { root.pestana = 0; } }
+            PestanaBoton { text: "🎬 Apartado de Video"; activa: root.pestana == 1; clicked => { root.pestana = 1; } }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            border-width: 1px;
+            border-color: Tema.border;
+            background: Tema.bg;
+            if root.pestana == 0: Pestana {
+                filas: root.filas-musica;
+                nombre-carpeta: "🎵 Mi Música";
+                carpeta <=> root.carpeta-musica;
+                formatos: root.formatos-audio;
+                calidades: root.calidades-audio;
+                usa-calidad: true;
+                formato <=> root.formato-musica;
+                calidad <=> root.calidad-musica;
+                anadir(u, c, f, q) => { return root.anadir(0, u, c, f, q); }
+                pegar() => { return root.pegar(); }
+                examinar(c) => { return root.examinar(c); }
+                carpeta-oficial() => { return root.carpeta-oficial(0); }
+                alternar(i) => { root.alternar(0, i); }
+                sel-todo() => { root.sel-todo(0); }
+                quitar-sel() => { root.quitar-sel(0); }
+                quitar-completados() => { root.quitar-completados(0); }
+                descargar-sel() => { root.descargar-sel(0); }
+            }
+            if root.pestana == 1: Pestana {
+                filas: root.filas-video;
+                nombre-carpeta: "🎬 Mis Videos";
+                carpeta <=> root.carpeta-video;
+                formatos: root.formatos-video;
+                calidades: root.calidades-audio;
+                usa-calidad: false;
+                formato <=> root.formato-video;
+                anadir(u, c, f, q) => { return root.anadir(1, u, c, f, q); }
+                pegar() => { return root.pegar(); }
+                examinar(c) => { return root.examinar(c); }
+                carpeta-oficial() => { return root.carpeta-oficial(1); }
+                alternar(i) => { root.alternar(1, i); }
+                sel-todo() => { root.sel-todo(1); }
+                quitar-sel() => { root.quitar-sel(1); }
+                quitar-completados() => { root.quitar-completados(1); }
+                descargar-sel() => { root.descargar-sel(1); }
+            }
+        }
+        Rectangle {
+            height: 26px;
+            HorizontalLayout {
+                padding-left: 4px;
+                Text { text: root.estado; color: Tema.fg-muted; vertical-alignment: center; }
+            }
+        }
+    }
+}

@@ -1,0 +1,23 @@
+[package]
+name = "ytloader-flasher"
+version = "0.1.0"
+edition = "2024"
+
+[profile.release]
+opt-level = 3      # velocidad; con "z" bajaría el tamaño del .exe
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[dependencies]
+ureq = { version = "2", default-features = false, features = ["tls"] }
+liblzma = "0.4"                                # descomprime el ffmpeg incluido (xz)
+serde_json = "1"                              # lectura de listas .ytl
+rfd = "0.15"                                  # selector de carpeta nativo
+arboard = { version = "3", default-features = false }   # portapapeles
+# Interfaz: solo el renderizado por software (no usa la GPU, funciona en PCs viejas)
+slint = { version = "1.19", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2"] }
+
+[build-dependencies]
+slint-build = "1"
