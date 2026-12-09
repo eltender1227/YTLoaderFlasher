@@ -6,6 +6,7 @@ mod bloqueo;
 mod ffmpeg;
 mod motor;
 mod opciones;
+mod ytdlp;
 mod ytl;
 
 use motor::{Estado, Tarea};
@@ -197,6 +198,23 @@ fn main() {
     if args.len() >= 5 && args[1] == "--probar-ffmpeg" {
         return probar_ffmpeg(&args[2], &args[3], &args[4]);
     }
+    if args.len() >= 6 && args[1] == "--probar-ytdlp" {
+        // --probar-ytdlp <url> <formato> <calidad o "-" para video> <carpeta>: descarga de verdad y escribe %TEMP%\flasher_prueba_yt.txt
+        let calidad = if args[4] == "-" { "" } else { args[4].as_str() };
+        let t = Tarea::con_opciones(&args[2], &args[5], "", &args[3], calidad);
+        motor::consultar(t.clone());
+        let ini = Instant::now();
+        motor::ejecutar(t.clone(), HILOS);
+        let mut s = format!("estado: {}\ntítulo: {}\nyt-dlp usado: {}\n({:.1} s)\n", t.estado().texto(), t.titulo_actual(), t.ytdlp.load(Relaxed), ini.elapsed().as_secs_f64());
+        s += &format!("yt-dlp descargado: {} bytes\n", ytdlp::ocupado());
+        if let Ok(rd) = std::fs::read_dir(&args[5]) {
+            for e in rd.flatten() {
+                s += &format!("  en la carpeta: {} ({} bytes)\n", e.file_name().to_string_lossy(), e.metadata().map(|m| m.len()).unwrap_or(0));
+            }
+        }
+        let _ = std::fs::write(std::env::temp_dir().join("flasher_prueba_yt.txt"), s);
+        return;
+    }
     let ventana = Ventana::new().expect("no se pudo crear la ventana");
     let modelo_texto = |v: &[&str]| ModelRc::from(Rc::new(VecModel::from(v.iter().map(|s| SharedString::from(*s)).collect::<Vec<_>>())));
     ventana.set_formatos_audio(modelo_texto(&opciones::FORMATOS_AUDIO));
@@ -229,6 +247,9 @@ fn main() {
             }
             if carpeta.is_empty() {
                 return "Elige una carpeta de destino.".into();
+            }
+            if let Some(m) = bloqueo::motivo(&url) {
+                return m.into();
             }
             let tarea = Tarea::con_opciones(&url, &carpeta, "", &formato, if tab == 0 { &calidad } else { "" });
             let hilo = tarea.clone();
@@ -318,8 +339,12 @@ fn main() {
                     }
                 }
                 "liberar" => {
-                    let n = ffmpeg::liberar();
-                    decir(&if n > 0 { format!("Espacio liberado: {:.0} MB. ffmpeg se vuelve a descomprimir cuando haga falta.", n as f64 / 1048576.0) } else { "ffmpeg no estaba descomprimido.".to_string() });
+                    let n = ffmpeg::liberar() + ytdlp::borrar();
+                    decir(&if n > 0 { format!("Espacio liberado: {:.0} MB. ffmpeg y yt-dlp se vuelven a preparar cuando hagan falta.", n as f64 / 1048576.0) } else { "No había nada que liberar.".to_string() });
+                }
+                "actualizar" => {
+                    let n = ytdlp::borrar();
+                    decir(&if n > 0 { "yt-dlp se volverá a descargar (última versión) en el próximo video.".to_string() } else { "yt-dlp aún no estaba descargado: se bajará la última versión al usarlo.".to_string() });
                 }
                 "abrir" => abrir_carpeta(&(if w.get_pestana() == 0 { w.get_carpeta_musica() } else { w.get_carpeta_video() }).to_string()),
                 "pausar" => todas(&|t| t.pausa.store(true, Relaxed)),
@@ -369,7 +394,7 @@ fn main() {
                         s.vel = 0.0;
                     }
                     match estado {
-                        Estado::Descargando | Estado::Convirtiendo | Estado::Pausada | Estado::Preparando => {
+                        Estado::Descargando | Estado::Convirtiendo | Estado::Pausada | Estado::Preparando | Estado::Instalando => {
                             curso += 1;
                             vel_total += s.vel;
                         }
@@ -384,12 +409,12 @@ fn main() {
                     let tipo = match &estado {
                         Estado::Completada => 1,
                         Estado::Error(_) | Estado::Cancelada => 2,
-                        Estado::Descargando | Estado::Convirtiendo | Estado::Pausada | Estado::Preparando => 3,
+                        Estado::Descargando | Estado::Convirtiendo | Estado::Pausada | Estado::Preparando | Estado::Instalando => 3,
                         Estado::EnEspera => 0,
                     };
                     let carpeta = Path::new(&s.tarea.destino).parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                     filas.push(Fila {
-                        nombre: s.tarea.titulo.clone().into(),
+                        nombre: s.tarea.titulo_actual().into(),
                         sitio: sitio(&s.tarea.url).into(),
                         tamano: if total > 0 { tam(total as f64) } else { "—".into() }.into(),
                         velocidad: if s.vel > 0.0 { format!("{}/s", tam(s.vel)) } else { String::new() }.into(),

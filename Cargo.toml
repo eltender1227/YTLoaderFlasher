@@ -12,6 +12,7 @@ strip = true
 
 [dependencies]
 ureq = { version = "2", default-features = false, features = ["tls"] }
+sha2 = "0.10"                                   # comprueba la suma SHA-256 de yt-dlp descargado
 liblzma = "0.4"                                # descomprime el ffmpeg incluido (xz)
 serde_json = "1"                              # lectura de listas .ytl
 rfd = "0.15"                                  # selector de carpeta nativo

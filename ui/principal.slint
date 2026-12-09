@@ -410,7 +410,8 @@ export component Ventana inherits Window {
             title: "Archivo";
             MenuItem { title: "Importar lista de descargas (.ytl)…"; activated => { root.menu-accion("importar"); } }
             MenuItem { title: "Abrir carpeta de descargas"; activated => { root.menu-accion("abrir"); } }
-            MenuItem { title: "Liberar espacio (borrar ffmpeg descomprimido)"; activated => { root.menu-accion("liberar"); } }
+            MenuItem { title: "Actualizar yt-dlp (volver a descargarlo)"; activated => { root.menu-accion("actualizar"); } }
+            MenuItem { title: "Liberar espacio (borrar ffmpeg y yt-dlp)"; activated => { root.menu-accion("liberar"); } }
             MenuItem { title: "Pausar descargas"; activated => { root.menu-accion("pausar"); } }
             MenuItem { title: "Reanudar descargas"; activated => { root.menu-accion("reanudar"); } }
             MenuItem { title: "Cancelar y borrar parciales"; activated => { root.menu-accion("cancelar"); } }
