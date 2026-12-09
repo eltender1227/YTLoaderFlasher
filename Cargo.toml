@@ -1,6 +1,6 @@
 [package]
 name = "ytloader-flasher"
-version = "0.1.0"
+version = "1.1.0"
 edition = "2024"
 
 [profile.release]
@@ -22,3 +22,4 @@ slint = { version = "1.19", default-features = false, features = ["std", "backen
 
 [build-dependencies]
 slint-build = "1"
+winresource = "0.1"                         # icono y versión dentro del .exe
