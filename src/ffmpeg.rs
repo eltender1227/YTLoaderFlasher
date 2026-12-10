@@ -16,7 +16,12 @@ static CANDADO: Mutex<()> = Mutex::new(());
 pub fn carpeta() -> PathBuf {
     let base = std::env::var("LOCALAPPDATA")
         .map(PathBuf::from)
-        .or_else(|_| std::env::var("HOME").map(|h| PathBuf::from(h).join(".local").join("share")))
+        .or_else(|_| {
+            std::env::var("HOME").map(|h| {
+                let h = PathBuf::from(h);
+                if cfg!(target_os = "macos") { h.join("Library").join("Application Support") } else { h.join(".local").join("share") }
+            })
+        })
         .unwrap_or_else(|_| std::env::temp_dir());
     base.join("YTLoader Flasher")
 }
@@ -39,7 +44,16 @@ pub fn asegurar() -> Result<PathBuf, String> {
         return Ok(r);
     }
     if XZ.is_empty() {
-        return Err("esta versión no incluye ffmpeg: copia ffmpeg.exe junto a YTLoader Flasher".into());
+        if let Some(sistema) = del_sistema() {
+            return Ok(sistema);
+        }
+        return Err(if cfg!(windows) {
+            "esta versión no incluye ffmpeg: copia ffmpeg.exe junto a YTLoader Flasher".into()
+        } else if cfg!(target_os = "macos") {
+            "falta ffmpeg: instálalo con Homebrew (brew install ffmpeg)".into()
+        } else {
+            "falta ffmpeg: instálalo con el gestor de paquetes (por ejemplo, sudo apt install ffmpeg)".into()
+        });
     }
     std::fs::create_dir_all(carpeta()).map_err(|e| format!("no se pudo crear la carpeta de ffmpeg: {e}"))?;
     let parcial = r.with_extension("part");
@@ -55,6 +69,24 @@ pub fn asegurar() -> Result<PathBuf, String> {
     }
     std::fs::rename(&parcial, &r).map_err(|e| e.to_string())?;
     Ok(r)
+}
+
+/// En Linux y macOS se usa el ffmpeg instalado en el sistema. Se miran también las rutas de Homebrew, porque
+/// una app abierta desde el Finder no recibe el PATH de la terminal.
+fn del_sistema() -> Option<PathBuf> {
+    if cfg!(windows) {
+        return None;
+    }
+    let candidatos = ["ffmpeg", "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"];
+    candidatos.iter().map(PathBuf::from).find(|p| {
+        std::process::Command::new(p)
+            .arg("-version")
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    })
 }
 
 /// Tamaño que ocupa ffmpeg descomprimido (0 si no lo está).

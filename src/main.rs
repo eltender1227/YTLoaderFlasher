@@ -63,7 +63,9 @@ fn sitio(url: &str) -> String {
 fn abrir_carpeta(ruta: &str) {
     #[cfg(windows)]
     let _ = std::process::Command::new("explorer.exe").arg(ruta).spawn();
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(ruta).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
     let _ = std::process::Command::new("xdg-open").arg(ruta).spawn();
 }
 

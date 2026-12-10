@@ -1,6 +1,6 @@
 //! yt-dlp para YouTube y demás sitios de video. No va dentro del programa (pesa unos 18 MB y se rompe cada pocas
 //! semanas cuando un sitio cambia): se descarga la primera vez que hace falta desde el release oficial, se comprueba
-//! su suma SHA-256 contra el archivo SHA2-256SUMS del mismo release y se guarda en %LOCALAPPDATA%.
+//! su suma SHA-256 contra el archivo SHA2-256SUMS del mismo release y se guarda en la carpeta de datos de Flasher (%LOCALAPPDATA% en Windows).
 
 use crate::motor::{Estado, Tarea};
 use sha2::{Digest, Sha256};
@@ -24,12 +24,23 @@ pub fn es_sitio_de_video(url: &str) -> bool {
     SITIOS.iter().any(|d| host == *d || host.ends_with(&format!(".{d}")))
 }
 
+/// Archivo del release oficial de yt-dlp para este sistema.
 fn asset() -> &'static str {
-    if cfg!(target_pointer_width = "32") { "yt-dlp_x86.exe" } else { "yt-dlp.exe" }
+    if cfg!(target_os = "macos") {
+        "yt-dlp_macos"
+    } else if cfg!(target_os = "linux") {
+        if cfg!(target_arch = "aarch64") { "yt-dlp_linux_aarch64" } else { "yt-dlp_linux" }
+    } else if cfg!(target_pointer_width = "32") {
+        "yt-dlp_x86.exe"
+    } else {
+        "yt-dlp.exe"
+    }
 }
 
+const NOMBRE: &str = if cfg!(windows) { "yt-dlp.exe" } else { "yt-dlp" };
+
 fn ruta() -> PathBuf {
-    crate::ffmpeg::carpeta().join("yt-dlp.exe")
+    crate::ffmpeg::carpeta().join(NOMBRE)
 }
 
 /// Busca en una lista «suma  nombre» la suma del archivo `nombre`.
@@ -55,11 +66,8 @@ pub fn borrar() -> u64 {
 
 /// Ruta de un yt-dlp listo para usar; si hace falta lo descarga (con el avance en `t`).
 pub fn asegurar(t: &Tarea) -> Result<PathBuf, String> {
-    if !cfg!(windows) {
-        return Ok(PathBuf::from("yt-dlp")); // en Linux/macOS se usa el del sistema
-    }
     if let Ok(exe) = std::env::current_exe() {
-        let junto = exe.with_file_name("yt-dlp.exe");
+        let junto = exe.with_file_name(NOMBRE);
         if junto.is_file() {
             return Ok(junto);
         }
@@ -114,6 +122,11 @@ pub fn asegurar(t: &Tarea) -> Result<PathBuf, String> {
     if suma != esperada {
         let _ = std::fs::remove_file(&parcial);
         return Err("yt-dlp descargado no coincide con su suma de verificación; se descartó".into());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&parcial, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
     }
     std::fs::rename(&parcial, &r).map_err(|e| e.to_string())?;
     t.hecho.store(0, Relaxed);
