@@ -5645,7 +5645,7 @@ dependencies = [
 
 [[package]]
 name = "ytloader-flasher"
-version = "1.1.0"
+version = "1.0.1"
 dependencies = [
  "arboard",
  "liblzma",

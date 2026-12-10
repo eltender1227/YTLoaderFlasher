@@ -31,7 +31,6 @@ Flasher copia la interfaz de YTLoader, pero está reescrito en Rust y pensado pa
 
 ## Lo que todavía no hace
 
-- **YouTube llega con la versión 1.1.0.** Está en el código, pero el release `v1.0.0` publicado todavía no lo trae.
 - Video de YouTube a 720p como máximo, sin pausa (solo cancelar). Una lista de reproducción baja solo el video del enlace.
 - Algunos videos de YouTube piden un motor de JavaScript (deno) que Flasher no incluye.
 - Sitios que piden iniciar sesión (como Vimeo): no maneja cookies.
