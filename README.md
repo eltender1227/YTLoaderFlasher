@@ -34,12 +34,13 @@ Flasher copia la interfaz de YTLoader, pero está reescrito en Rust y pensado pa
 - Video de YouTube a 720p como máximo, sin pausa (solo cancelar). Una lista de reproducción baja solo el video del enlace.
 - Algunos videos de YouTube piden un motor de JavaScript (deno) que Flasher no incluye.
 - Sitios que piden iniciar sesión (como Vimeo): no maneja cookies.
-- Solo probado en Windows 11. Windows 7, Linux y macOS no se han probado.
+- Solo probado en Windows 11. Windows 7, Linux y macOS no se han probado en equipos reales.
+- En Linux y macOS (experimentales) no trae ffmpeg: hay que instalarlo aparte (`sudo apt install ffmpeg` o `brew install ffmpeg`).
 - No está firmado: Windows puede mostrar un aviso de «editor desconocido».
 
 ## Cómo se usa
 
-1. Descarga el `.exe` desde [Releases](https://github.com/eltender1227/YTLoaderFlasher/releases/latest) y ábrelo. No hay nada que instalar.
+1. Descarga el `.exe` desde [Releases](https://github.com/eltender1227/YTLoaderFlasher/releases/latest) y ábrelo. No hay nada que instalar. Ahí también están las versiones experimentales para **Linux** (`.tar.gz`) y **macOS** (`.zip` con la app, Intel o Apple Silicon).
 2. Pega un enlace, o abre una lista con *Archivo → Importar lista de descargas (.ytl)*.
 3. Elige formato y calidad en el cuadro «Conversión».
 4. Pulsa **Descargar selección**.
